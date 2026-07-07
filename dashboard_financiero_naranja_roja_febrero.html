@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Financiero · La Naranja Roja S.A.S</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --naranja:#E8531B; --naranja-osc:#C23E10; --rojo:#B31217; --verde:#1F9D55; --verde-bg:#E7F6EE;
+    --rojo-bg:#FCE9EA; --amarillo:#B8860B; --amarillo-bg:#FBF3DC;
+    --tinta:#1c2530; --gris:#5b6673; --gris2:#8a94a1; --linea:#e7eaef; --fondo:#f4f6f9; --card:#ffffff;
+    --sombra:0 1px 3px rgba(20,30,45,.08),0 6px 20px rgba(20,30,45,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fondo);color:var(--tinta);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 20px 80px}
+  /* Header */
+  header{background:linear-gradient(120deg,var(--naranja),var(--rojo));color:#fff;padding:22px 0 60px;box-shadow:var(--sombra)}
+  .head-inner{max-width:1280px;margin:0 auto;padding:0 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--naranja);font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .brand h1{font-size:20px;font-weight:700;letter-spacing:.2px}
+  .brand p{font-size:12.5px;opacity:.9}
+  .head-meta{text-align:right;font-size:12.5px;opacity:.95}
+  .head-meta b{font-size:15px}
+  /* Month tabs */
+  .tabs{max-width:1280px;margin:-42px auto 0;padding:0 20px;position:relative;z-index:5}
+  .tabs-inner{background:var(--card);border-radius:14px;box-shadow:var(--sombra);padding:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tab{border:0;background:transparent;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;color:var(--gris);cursor:pointer;transition:.15s;white-space:nowrap}
+  .tab:hover{background:#f4f6f9;color:var(--tinta)}
+  .tab.active{background:var(--naranja);color:#fff;box-shadow:0 2px 8px rgba(232,83,27,.35)}
+  .tab small{display:block;font-size:10.5px;font-weight:500;opacity:.85}
+  .cmp-note{margin-left:auto;font-size:12.5px;color:var(--gris);padding-right:8px}
+  .cmp-note b{color:var(--naranja)}
+  section{margin-top:26px}
+  .sec-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--gris2);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .sec-title::before{content:"";width:4px;height:15px;background:var(--naranja);border-radius:3px}
+  /* KPI grid */
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .kpi{background:var(--card);border-radius:14px;padding:16px 16px 14px;box-shadow:var(--sombra);position:relative;overflow:hidden}
+  .kpi .lbl{font-size:12px;color:var(--gris);font-weight:600;display:flex;align-items:center;gap:6px}
+  .kpi .val{font-size:22px;font-weight:750;margin-top:7px;letter-spacing:-.3px}
+  .kpi .sub{font-size:11.5px;color:var(--gris2);margin-top:2px}
+  .delta{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;margin-top:8px;padding:3px 8px;border-radius:20px}
+  .delta.up{color:var(--verde);background:var(--verde-bg)}
+  .delta.down{color:var(--rojo);background:var(--rojo-bg)}
+  .delta.flat{color:var(--gris);background:#eef1f5}
+  .kpi.accent{background:linear-gradient(135deg,#fff,#fff7f3);border:1px solid #ffe4d6}
+  /* Cards */
+  .card{background:var(--card);border-radius:14px;box-shadow:var(--sombra);padding:18px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid-2-1{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+  .chart-box{position:relative;height:300px}
+  .chart-box.tall{height:340px}
+  h3.card-h{font-size:15px;font-weight:700;margin-bottom:4px}
+  p.card-p{font-size:12.5px;color:var(--gris);margin-bottom:12px}
+  /* Analysis */
+  .an-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .an-block{padding:14px 16px;border-radius:12px;border:1px solid var(--linea)}
+  .an-block h4{font-size:13.5px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:7px}
+  .an-block ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+  .an-block li{font-size:13px;padding-left:20px;position:relative;color:#374250}
+  .an-block li::before{position:absolute;left:0;top:0}
+  .an-ok li::before{content:"✔";color:var(--verde)}
+  .an-warn li::before{content:"▲";color:var(--amarillo);font-size:11px;top:1px}
+  .an-tip li::before{content:"➜";color:var(--naranja)}
+  .an-imp li::before{content:"★";color:var(--rojo)}
+  .badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--fondo);color:var(--gris)}
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  thead th{text-align:right;padding:9px 10px;color:var(--gris);font-weight:600;border-bottom:2px solid var(--linea);white-space:nowrap;font-size:11.5px}
+  thead th:first-child{text-align:left}
+  tbody td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--linea);white-space:nowrap}
+  tbody td:first-child{text-align:left;font-weight:600}
+  tbody tr:hover{background:#fafbfc;cursor:pointer}
+  tbody tr.sel{background:#fff3ec}
+  tfoot td{padding:10px;text-align:right;font-weight:750;border-top:2px solid var(--linea);background:#fafbfc}
+  tfoot td:first-child{text-align:left}
+  .mini-delta{font-size:11px;font-weight:700}
+  .up-t{color:var(--verde)}.down-t{color:var(--rojo)}.flat-t{color:var(--gris2)}
+  .flag{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;vertical-align:middle}
+  .flag.warn{background:var(--amarillo)}
+  /* Store drill */
+  #drill{margin-top:14px}
+  .drill-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .drill-head .name{font-size:17px;font-weight:750}
+  .drill-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .dm{padding:12px;border-radius:11px;background:var(--fondo)}
+  .dm .l{font-size:11.5px;color:var(--gris)}
+  .dm .v{font-size:17px;font-weight:750;margin-top:3px}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-size:13.5px;font-weight:650;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary{background:var(--naranja);color:#fff;box-shadow:0 2px 8px rgba(232,83,27,.3)}
+  .btn-primary:hover{background:var(--naranja-osc)}
+  .btn-ghost{background:var(--fondo);color:var(--tinta)}
+  .btn-ghost:hover{background:#e9edf2}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  .alert{background:var(--amarillo-bg);border:1px solid #ecd9a8;color:#7a5c07;padding:11px 14px;border-radius:11px;font-size:12.5px;display:flex;gap:9px;align-items:flex-start}
+  .alert.info{background:#eaf2fb;border-color:#cadff5;color:#2c5b8f}
+  /* Chat */
+  #chat-fab{position:fixed;right:22px;bottom:22px;z-index:40;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--naranja),var(--rojo));color:#fff;border:0;cursor:pointer;box-shadow:0 6px 20px rgba(178,18,23,.4);font-size:26px;display:flex;align-items:center;justify-content:center}
+  #chat-panel{position:fixed;right:22px;bottom:94px;z-index:40;width:390px;max-width:calc(100vw - 44px);height:560px;max-height:calc(100vh - 130px);background:var(--card);border-radius:18px;box-shadow:0 20px 60px rgba(20,30,45,.3);display:none;flex-direction:column;overflow:hidden}
+  #chat-panel.open{display:flex}
+  .chat-top{background:linear-gradient(120deg,var(--naranja),var(--rojo));color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px}
+  .chat-top .av{width:32px;height:32px;border-radius:9px;background:#fff;color:var(--naranja);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .chat-top h5{font-size:14px;font-weight:700}
+  .chat-top p{font-size:11px;opacity:.9}
+  .chat-top .cfg{margin-left:auto;background:rgba(255,255,255,.2);border:0;color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px}
+  .chat-body{flex:1;overflow-y:auto;padding:14px;background:#f7f9fb;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:85%;padding:10px 13px;border-radius:14px;font-size:13px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+  .msg.bot{background:#fff;border:1px solid var(--linea);align-self:flex-start;border-bottom-left-radius:4px}
+  .msg.me{background:var(--naranja);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+  .msg.bot b{color:var(--naranja-osc)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px;background:#f7f9fb}
+  .chip{font-size:11.5px;border:1px solid #ffd9c6;background:#fff5ef;color:var(--naranja-osc);border-radius:20px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+  .chip:hover{background:#ffe9dd}
+  .chat-input{display:flex;gap:8px;padding:11px;border-top:1px solid var(--linea);background:#fff}
+  .chat-input input{flex:1;border:1px solid var(--linea);border-radius:10px;padding:10px 12px;font-size:13px;outline:none}
+  .chat-input input:focus{border-color:var(--naranja)}
+  .chat-input button{background:var(--naranja);border:0;color:#fff;border-radius:10px;width:42px;cursor:pointer;font-size:17px}
+  .typing{display:flex;gap:4px;padding:6px 2px}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--gris2);animation:bl 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+  .modal-bg{position:fixed;inset:0;background:rgba(20,30,45,.5);z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:16px;padding:22px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal h4{font-size:16px;margin-bottom:6px}
+  .modal p{font-size:13px;color:var(--gris);margin-bottom:14px}
+  .modal label{font-size:12.5px;font-weight:600;display:block;margin-bottom:5px}
+  .modal input{width:100%;border:1px solid var(--linea);border-radius:9px;padding:10px;font-size:13px;margin-bottom:14px}
+  .modal .status{font-size:12px;padding:8px 11px;border-radius:8px;margin-bottom:12px}
+  footer{margin-top:36px;text-align:center;font-size:11.5px;color:var(--gris2);padding-top:16px;border-top:1px solid var(--linea)}
+  @media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.grid-2,.grid-2-1,.an-grid{grid-template-columns:1fr}.drill-metrics{grid-template-columns:repeat(2,1fr)}}
+  @media print{#chat-fab,#chat-panel,.tabs,.btn-row,#chat-fab{display:none!important}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo">NR</div>
+      <div>
+        <h1>La Naranja Roja S.A.S</h1>
+        <p>Estados de resultados 2026 · 12 puntos de venta · Sector farmacéutico</p>
+      </div>
+    </div>
+    <div class="head-meta">
+      <div>NIT. 901.677.593</div>
+      <div>Dashboard financiero comparativo</div>
+      <div><b id="hd-month">—</b></div>
+    </div>
+  </div>
+</header>
+
+<div class="tabs"><div class="tabs-inner" id="tabs"></div></div>
+
+<div class="wrap">
+
+  <div id="alerts" style="margin-top:22px"></div>
+
+  <!-- KPIs -->
+  <section>
+    <div class="sec-title">Indicadores clave <span id="kpi-cmp" class="badge"></span></div>
+    <div class="kpi-grid" id="kpis"></div>
+  </section>
+
+  <!-- Charts fila 1 -->
+  <section>
+    <div class="sec-title">Evolución y comparativo mensual</div>
+    <div class="grid-2-1">
+      <div class="card">
+        <h3 class="card-h">Ingresos y utilidad neta · tendencia 6 meses</h3>
+        <p class="card-p">Barras = ingresos operacionales · Línea = utilidad neta. El mes seleccionado se resalta.</p>
+        <div class="chart-box"><canvas id="chTrend"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 class="card-h">Mes vs. mes anterior</h3>
+        <p class="card-p" id="cmp-lbl">Comparativo de las cuentas principales.</p>
+        <div class="chart-box"><canvas id="chCompare"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Charts fila 2 -->
+  <section>
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="card-h">Estructura del resultado del mes</h3>
+        <p class="card-p">Cómo se descompone cada $100 de ingreso hasta la utilidad neta.</p>
+        <div class="chart-box"><canvas id="chWaterfall"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 class="card-h">Márgenes · tendencia</h3>
+        <p class="card-p">Margen bruto, operacional y neto a lo largo de los meses (%).</p>
+        <div class="chart-box"><canvas id="chMargins"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Análisis financiero -->
+  <section>
+    <div class="sec-title">Análisis financiero e interpretación</div>
+    <div class="card">
+      <div id="analysis-summary" style="font-size:13.5px;color:#374250;margin-bottom:16px"></div>
+      <div class="an-grid" id="analysis-grid"></div>
+    </div>
+  </section>
+
+  <!-- Puntos de venta -->
+  <section>
+    <div class="sec-title">Comparativo por punto de venta</div>
+    <div class="card">
+      <h3 class="card-h">Ingresos por punto de venta · mes seleccionado vs. anterior</h3>
+      <p class="card-p">Barras agrupadas por cada Éxito. Haz clic en una fila de la tabla para ver el detalle comparativo.</p>
+      <div class="chart-box tall"><canvas id="chStores"></canvas></div>
+    </div>
+    <div class="card" style="margin-top:14px;overflow-x:auto">
+      <table id="storeTable">
+        <thead><tr>
+          <th>Punto de venta</th>
+          <th>Ingresos</th><th>Δ vs ant.</th>
+          <th>Costo</th>
+          <th>Util. bruta</th><th>Margen</th>
+          <th>Util. neta</th><th>Δ neta</th>
+          <th>Particip.</th>
+        </tr></thead>
+        <tbody id="storeBody"></tbody>
+        <tfoot id="storeFoot"></tfoot>
+      </table>
+    </div>
+
+    <!-- Drill -->
+    <div class="card" id="drill"></div>
+  </section>
+
+  <!-- Exportar -->
+  <section>
+    <div class="sec-title">Exportar y reportar</div>
+    <div class="card">
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="exportExcel()">⬇  Descargar estado de resultados detallado (Excel)</button>
+        <button class="btn btn-ghost" onclick="window.print()">🖨  Generar informe PDF (imprimir / guardar como PDF)</button>
+        <button class="btn btn-ghost" onclick="openChat()">💬  Preguntarle a Claude</button>
+      </div>
+      <p class="card-p" style="margin-top:12px;margin-bottom:0">El Excel incluye el P&amp;L consolidado de todos los meses y el detalle por punto de venta del mes seleccionado. Para el PDF, usa la opción “Guardar como PDF” del cuadro de impresión.</p>
+    </div>
+  </section>
+
+  <footer>
+    Dashboard generado para La Naranja Roja S.A.S · Datos: estados de resultados Dic 2025 – May 2026 · Uso interno para toma de decisiones.<br>
+    Las cifras por punto de venta incluyen costos asignados; el consolidado aplica ajustes centrales (columna GENERAL del libro).
+  </footer>
+</div>
+
+<!-- Chat -->
+<button id="chat-fab" onclick="toggleChat()">💬</button>
+<div id="chat-panel">
+  <div class="chat-top">
+    <div class="av">C</div>
+    <div><h5>Claude · Analista financiero</h5><p id="chat-mode">Modo local · sin conexión</p></div>
+    <button class="cfg" onclick="openCfg()" title="Configurar conexión">⚙</button>
+  </div>
+  <div class="chat-body" id="chatBody"></div>
+  <div class="chips" id="chatChips"></div>
+  <div class="chat-input">
+    <input id="chatInput" placeholder="Pregunta sobre los estados de resultados…" onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- Config modal -->
+<div class="modal-bg" id="cfgModal">
+  <div class="modal">
+    <h4>Conectar con Claude (IA real)</h4>
+    <p>Para que los socios hagan preguntas abiertas, pega la URL del servidor (backend) que reenvía las consultas a Claude con la clave compartida. Sin URL, el asistente funciona en modo local con consultas estructuradas.</p>
+    <div id="cfgStatus" class="status" style="background:#eef1f5;color:#5b6673">Estado: modo local</div>
+    <label>URL del backend</label>
+    <input id="cfgUrl" placeholder="https://tu-servidor.com/api/chat">
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveCfg()">Guardar</button>
+      <button class="btn btn-ghost" onclick="closeCfg()">Cerrar</button>
+      <button class="btn btn-ghost" onclick="clearCfg()">Usar modo local</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATOS · La Naranja Roja S.A.S  (verificados con identidad P&L)
+   Orden de puntos: Éxito 1 … Éxito 12
+   ============================================================ */
+const STORES = ["Éxito 1","Éxito 2","Éxito 3","Éxito 4","Éxito 5","Éxito 6","Éxito 7","Éxito 8","Éxito 9","Éxito 10","Éxito 11","Éxito 12"];
+
+const DATA = [
+ {key:"dic25", name:"Diciembre 2025", short:"Dic", atypical:true,
+  ing:[124845661,118888303,121543453,86412234,93932729,104435202,63701841,58638567,46534073,34714406,41098438,65422201],
+  costo:[28936967.08,30820455.76,31912625.90,23587518.80,24223797.06,17867416.97,17743941.80,15906930.89,12258040.25,-18277012.51,8371636.41,21340981.07],
+  neta:[77563815.09,72944678.70,73271773.09,48775753.16,53758419.00,68629870.03,36440246.07,31510081.48,26416764.23,46758991.67,24860937.93,24829444.88],
+  inv:[107456271,98464404,104364440,121454826,90178549,98936453,71830475,83606458,63485739,57702186,55146602,206571292],
+  T:{ing:960167108,costo:214693299.47,ub:745473808.53,admin:29237392,ventas:132170797.84,uop:584065618.69,ingNoOp:8396002.14,gastNoOp:6700845.51,neta:585760775.32,inv:1104108424}},
+
+ {key:"ene", name:"Enero 2026", short:"Ene",
+  ing:[117035930,115343997,119305115,98578909,93790990,97331665,58576203,60750125,50781621,32293124,36813590,78567512],
+  costo:[70123724.82,72236291.34,72914764.69,62529575.60,57476292.51,58923771.53,36363888.31,38050829.86,30294013.55,18389692.75,20872813.22,52670446.13],
+  neta:[15298257.40,17472654.34,18677494.86,11726762.11,12123986.47,11218930.41,6197748.33,9127037.91,6043736.64,3365774.03,2767057.82,260106.75],
+  inv:[107264357,99427153,108318555,118761882,102601925,104464553,75536295,85907627,64291100,59456591,56409806,166293173],
+  T:{ing:959168781,costo:590846104.31,ub:368322676.69,admin:47125787,ventas:208996901.84,uop:112199987.85,ingNoOp:1578374.78,gastNoOp:19029.05,neta:113759333.58,inv:1243069524}},
+
+ {key:"feb", name:"Febrero 2026", short:"Feb",
+  ing:[101244034,95931440,97354487,71203043,76799267,90064011,41785539,50188092,36081872,30554200,32951493,70384982],
+  costo:[63333214.31,62120890.24,63965234.13,46875355.90,48696411.77,57870362.67,27140812.23,32533263.38,21993780.46,18552043.99,20582326.88,48236648.02],
+  neta:[7607003.46,8651978.69,6289434.11,1270458.14,124978.55,5546478.26,36768.70,3055696.72,767150.16,1897760.89,1773203.86,4949398.90],
+  inv:[109890270,104057716,111841165,113236909,95323218,99800590,72899264,82850722,59569795,52665666,50393415,165249091],
+  T:{ing:794542460,costo:511900343.99,ub:282642116.01,admin:47009538,ventas:210418498.84,uop:25214079.17,ingNoOp:2136030.36,gastNoOp:1864992.07,neta:25485117.46,inv:1240241456}},
+
+ {key:"mar", name:"Marzo 2026", short:"Mar",
+  ing:[114223534,108606952,105359395,79955897,87166867,95986813,47466998,62333317,46365270,34020310,37883261,78864209],
+  costo:[72238603.34,70383967.82,66818568.13,52356572.58,55967839.51,62618865.08,30834780.08,42209382.28,30304928.98,19353691.44,23496893.65,58086370.57],
+  neta:[11152063.90,12652873.11,12496416.53,2053124.27,5513664.69,4817959.65,2901695.69,1988282.93,2869282.81,215626.76,3972500.51,4417531.13],
+  inv:[104727383,100474606,112066235,110909821,90918170,95500434,68792170,82334825,56374689,52148593,47616103,162761310],
+  T:{ing:898232823,costo:584670463.46,ub:313562359.54,admin:49491147,ventas:202150079.49,uop:61921133.05,ingNoOp:1938354.77,gastNoOp:7643528.11,neta:56215959.71,inv:1195872450}},
+
+ {key:"abr", name:"Abril 2026", short:"Abr",
+  ing:[105463586,108308186,102208684,27832047,81388903,89325889,46645919,84918489,43488727,31440530,33302619,81188339],
+  costo:[63188517.62,69452529.21,64408136.69,15224603.66,48850342.78,54205867.89,29437835.43,56818844.99,25994233.11,9336650.09,18899287.40,55987964.68],
+  neta:[13185700.05,11083497.30,13419651.77,7262050.71,4853637.62,10348496.33,2818519.74,9058262.12,4706891.81,9012054.15,5270158.54,5281941.90],
+  inv:[111484255,105684620,122378043,122594189,97992567,106697227,76397765,95546782,61684042,56600311,52262950,172342645],
+  T:{ing:835511918,costo:511804813.56,ub:323707104.44,admin:48811293,ventas:207366524.84,uop:67529286.60,ingNoOp:4467870.22,gastNoOp:784280.01,neta:71212876.81,inv:1322711800}},
+
+ {key:"may", name:"Mayo 2026", short:"May",
+  ing:[110801553,113498890,105192905,17459123,85992211,94106417,47313835,83648169,43243327,35226940,35262257,90632538],
+  costo:[70371548.14,55461081.56,69230082.23,10672726.73,55305234.56,61927586.24,30722931.85,53902085.58,27740044.53,-22684958.17,21840412.86,64817586.34],
+  neta:[10487299.86,29084447.81,10329379.30,28827429.66,5360010.21,5735557.42,1187292.61,8626581.14,2269828.55,44102100.60,4020330.81,3601303.49],
+  inv:[115990613,109856782,127045945,128649120,110085565,114371076,79320496,103807889,68523407,56600311,61065116,172342645],
+  T:{ing:862378165,costo:499306362.44,ub:363071802.56,admin:48950968,ventas:223108685.49,uop:91012149.07,ingNoOp:3800535.39,gastNoOp:6038589.30,neta:88774095.16,inv:1432250469}}
+];
+
+// Meses seleccionables (Dic es sólo base de comparación de Enero)
+const SELECTABLE = ["ene","feb","mar","abr","may"];
+let current = "ene";
+let selStore = null;
+const charts = {};
+
+/* ---------- utilidades ---------- */
+const idx = k => DATA.findIndex(d=>d.key===k);
+const M = k => DATA[idx(k)];
+const prevOf = k => { const i=idx(k); return i>0?DATA[i-1]:null; };
+function fmt(n){ if(n===null||n===undefined||isNaN(n)) return "—";
+  const s = Math.abs(n)>=1e9 ? (n/1e9).toFixed(2)+" MM" : Math.abs(n)>=1e6 ? (n/1e6).toFixed(1)+" M" : Math.round(n).toLocaleString("es-CO");
+  return "$ "+s; }
+function fmtFull(n){ return "$ "+Math.round(n).toLocaleString("es-CO"); }
+function pct(n){ return (n>=0?"":"")+n.toFixed(1)+"%"; }
+function growth(cur,prev){ if(!prev||prev===0) return null; return (cur-prev)/Math.abs(prev)*100; }
+function ub(m){ return m.T.ub; }
+function marginB(m){ return m.T.ub/m.T.ing*100; }
+function marginO(m){ return m.T.uop/m.T.ing*100; }
+function marginN(m){ return m.T.neta/m.T.ing*100; }
+function storeUB(m,i){ return m.ing[i]-m.costo[i]; }
+function storeMB(m,i){ return m.ing[i]===0?0:(m.ing[i]-m.costo[i])/m.ing[i]*100; }
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function buildTabs(){
+  const t=document.getElementById("tabs");
+  t.innerHTML="";
+  SELECTABLE.forEach(k=>{
+    const m=M(k), p=prevOf(k);
+    const b=document.createElement("button");
+    b.className="tab"+(k===current?" active":"");
+    b.innerHTML=`${m.name.split(" ")[0]}<small>vs ${p?p.name.split(" ")[0]:"—"}</small>`;
+    b.onclick=()=>{current=k;selStore=null;render();};
+    t.appendChild(b);
+  });
+  const note=document.createElement("div");
+  note.className="cmp-note";
+  const p=prevOf(current);
+  note.innerHTML=`Comparando <b>${M(current).name}</b> con <b>${p?p.name:"—"}</b>`;
+  t.appendChild(note);
+}
+
+function kpiCard(label,val,sub,delta,accent,invert){
+  let d="";
+  if(delta!==null){
+    const good = invert ? delta<0 : delta>0;
+    const cls = Math.abs(delta)<0.05?"flat":(good?"up":"down");
+    const arr = delta>0.05?"▲":delta<-0.05?"▼":"■";
+    d=`<div class="delta ${cls}">${arr} ${pct(Math.abs(delta))}</div>`;
+  }
+  return `<div class="kpi${accent?" accent":""}"><div class="lbl">${label}</div><div class="val">${val}</div><div class="sub">${sub||""}</div>${d}</div>`;
+}
+
+function renderKPIs(){
+  const m=M(current), p=prevOf(current);
+  document.getElementById("hd-month").textContent=m.name;
+  document.getElementById("kpi-cmp").textContent = p?("vs "+p.name):"";
+  const g=(a,b)=>growth(a,b);
+  const cards=[
+    kpiCard("Ingresos operacionales",fmt(m.T.ing),fmtFull(m.T.ing),p?g(m.T.ing,p.T.ing):null,true,false),
+    kpiCard("Utilidad bruta",fmt(m.T.ub),"Margen "+marginB(m).toFixed(1)+"%",p?g(m.T.ub,p.T.ub):null,false,false),
+    kpiCard("Utilidad operacional",fmt(m.T.uop),"Margen "+marginO(m).toFixed(1)+"%",p?g(m.T.uop,p.T.uop):null,false,false),
+    kpiCard("Utilidad neta",fmt(m.T.neta),"Margen "+marginN(m).toFixed(1)+"%",p?g(m.T.neta,p.T.neta):null,true,false),
+    kpiCard("Costo de ventas",fmt(m.T.costo),(m.T.costo/m.T.ing*100).toFixed(1)+"% de ingresos",p?g(m.T.costo,p.T.costo):null,false,true),
+    kpiCard("Gastos administración",fmt(m.T.admin),(m.T.admin/m.T.ing*100).toFixed(1)+"% de ingresos",p?g(m.T.admin,p.T.admin):null,false,true),
+    kpiCard("Gastos de ventas",fmt(m.T.ventas),(m.T.ventas/m.T.ing*100).toFixed(1)+"% de ingresos",p?g(m.T.ventas,p.T.ventas):null,false,true),
+    kpiCard("Inventario fin de mes",fmt(m.T.inv),"Rotación "+(m.T.costo>0?(m.T.costo/m.T.inv).toFixed(2):"—"),p?g(m.T.inv,p.T.inv):null,false,false)
+  ];
+  document.getElementById("kpis").innerHTML=cards.join("");
+}
+
+function renderAlerts(){
+  const m=M(current), p=prevOf(current); const a=[];
+  if(p&&p.atypical){
+    a.push(`<div class="alert info">ℹ️ <div><b>Nota sobre la comparación:</b> ${p.name} es un cierre de fin de año con ajustes contables (reversión de costos e inventario), por lo que sus utilidades son atípicamente altas. Las variaciones de utilidad de Enero frente a Diciembre reflejan ese ajuste y no una caída operativa real. Los ingresos sí son comparables.</div></div>`);
+  }
+  // anomalías por punto de venta
+  const an=[];
+  m.costo.forEach((c,i)=>{ if(c<0) an.push(`${STORES[i]} (costo negativo, ajuste de inventario)`); });
+  m.ing.forEach((v,i)=>{ const mb=storeMB(m,i); if(v>0&&(mb>60||mb<15)) an.push(`${STORES[i]} (margen bruto ${mb.toFixed(0)}%)`); });
+  if(an.length){
+    a.push(`<div class="alert">▲ <div><b>Puntos a revisar en ${m.name}:</b> ${an.join(" · ")}. Estos valores sugieren ajustes contables o reclasificaciones que conviene validar con contabilidad antes de tomar decisiones sobre esos locales.</div></div>`);
+  }
+  document.getElementById("alerts").innerHTML=a.join("");
+}
+
+/* ---------- Análisis financiero automático ---------- */
+function renderAnalysis(){
+  const m=M(current), p=prevOf(current);
+  const gIng=p?growth(m.T.ing,p.T.ing):null;
+  const gNeta=p?growth(m.T.neta,p.T.neta):null;
+  const mbNow=marginB(m), mbPrev=p?marginB(p):null;
+  const mnNow=marginN(m);
+  const costRatio=m.T.costo/m.T.ing*100;
+  const gastoRatio=(m.T.admin+m.T.ventas)/m.T.ing*100;
+
+  // resumen
+  let sum=`<b>${m.name}.</b> La compañía facturó <b>${fmtFull(m.T.ing)}</b>`;
+  if(gIng!==null) sum+=` (${gIng>=0?"+":""}${gIng.toFixed(1)}% frente a ${p.name})`;
+  sum+=`, con una utilidad neta de <b>${fmtFull(m.T.neta)}</b> y un margen neto de <b>${mnNow.toFixed(1)}%</b>. `;
+  sum+=`El costo de ventas representó el ${costRatio.toFixed(1)}% de los ingresos y los gastos operativos (administración + ventas) el ${gastoRatio.toFixed(1)}%. `;
+  sum+=`El margen bruto se ubicó en ${mbNow.toFixed(1)}%`;
+  if(mbPrev!==null&&!p.atypical) sum+=` (${mbNow>=mbPrev?"+":""}${(mbNow-mbPrev).toFixed(1)} pts vs. ${p.name})`;
+  sum+=`.`;
+  document.getElementById("analysis-summary").innerHTML=sum;
+
+  // fortalezas
+  const ok=[];
+  if(mbNow>=37) ok.push(`Margen bruto sólido (${mbNow.toFixed(1)}%), en línea con un negocio farmacéutico de mayoreo y detal.`);
+  if(gIng!==null&&gIng>0) ok.push(`Ingresos crecieron ${gIng.toFixed(1)}% respecto al mes anterior.`);
+  if(mnNow>=8) ok.push(`Rentabilidad neta saludable (${mnNow.toFixed(1)}%).`);
+  // mejor y peor punto
+  let best=0,worst=0;
+  for(let i=0;i<12;i++){ if(m.ing[i]>m.ing[best])best=i; if(m.ing[i]<m.ing[worst])worst=i; }
+  ok.push(`${STORES[best]} es el local de mayor facturación (${fmtFull(m.ing[best])}).`);
+  if(ok.length<2) ok.push(`Estructura de 12 puntos de venta que diversifica el riesgo comercial.`);
+
+  // alertas
+  const warn=[];
+  if(costRatio>63) warn.push(`El costo de ventas subió al ${costRatio.toFixed(1)}% de los ingresos; vigilar compras y descuentos de proveedores.`);
+  if(gastoRatio>28) warn.push(`Los gastos operativos consumen el ${gastoRatio.toFixed(1)}% de los ingresos, presionando la utilidad.`);
+  if(gIng!==null&&gIng<-5) warn.push(`Caída de ingresos de ${gIng.toFixed(1)}% frente a ${p.name}: revisar estacionalidad y locales con bajón.`);
+  if(gNeta!==null&&!p.atypical&&gNeta<-15) warn.push(`La utilidad neta cayó ${gNeta.toFixed(1)}%; el efecto vino más de costos/gastos que de ventas.`);
+  // punto con menor margen
+  let wm=0; for(let i=0;i<12;i++){ if(m.ing[i]>0 && storeMB(m,i)<storeMB(m,wm)) wm=i; }
+  if(m.ing[wm]>0) warn.push(`${STORES[wm]} tiene el margen bruto más bajo (${storeMB(m,wm).toFixed(1)}%).`);
+  if(!warn.length) warn.push(`Sin desviaciones críticas frente al mes anterior.`);
+
+  // tips
+  const tip=[];
+  tip.push(`Negociar rebajas y descuentos por volumen con proveedores en los ${STORES[best].startsWith("Éxito")?"locales de mayor rotación":"locales grandes"} para ganar puntos de margen bruto.`);
+  tip.push(`Fijar un techo de gasto operativo objetivo del 26–28% sobre ventas y monitorearlo mensualmente por local.`);
+  tip.push(`Analizar la rotación de inventario (costo/inventario = ${(m.T.costo/m.T.inv).toFixed(2)}); un inventario de ${fmt(m.T.inv)} inmoviliza caja: depurar lento movimiento y vencimientos.`);
+  tip.push(`Replicar las prácticas de ${STORES[best]} (surtido, precios, atención) en ${STORES[worst]}.`);
+
+  // mejoras / decisiones
+  const imp=[];
+  imp.push(`Definir metas de venta y margen por punto de venta y revisarlas en comité mensual con este tablero.`);
+  imp.push(`Estandarizar la contabilización por local para eliminar costos negativos y reclasificaciones que distorsionan el análisis.`);
+  if(mnNow<8) imp.push(`Plan de recuperación de margen: meta de utilidad neta ≥ 8% en 90 días.`);
+  imp.push(`Concentrar inversión y personal en los 4 locales más rentables; evaluar reconversión de los de menor aporte.`);
+
+  const block=(cls,icon,title,items)=>`<div class="an-block"><h4>${icon} ${title}</h4><ul class="${cls}">${items.map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
+  document.getElementById("analysis-grid").innerHTML=
+    block("an-ok","💪","Fortalezas",ok)+
+    block("an-warn","⚠️","Puntos de atención",warn)+
+    block("an-tip","💡","Recomendaciones prácticas",tip)+
+    block("an-imp","🎯","Decisiones sugeridas",imp);
+}
+
+/* ---------- Tabla y drill de puntos de venta ---------- */
+function renderStoreTable(){
+  const m=M(current), p=prevOf(current);
+  const tb=document.getElementById("storeBody"); tb.innerHTML="";
+  const totIng=m.T.ing;
+  for(let i=0;i<12;i++){
+    const gIng=p?growth(m.ing[i],p.ing[i]):null;
+    const gNeta=p?growth(m.neta[i],p.neta[i]):null;
+    const mb=storeMB(m,i);
+    const flag = (m.costo[i]<0 || (m.ing[i]>0&&(mb>60||mb<15))) ? `<span class="flag warn" title="Revisar contabilización"></span>`:"";
+    const dcell=(g)=> g===null?`<span class="flat-t">—</span>`:`<span class="mini-delta ${g>0.05?"up-t":g<-0.05?"down-t":"flat-t"}">${g>0?"▲":g<0?"▼":"■"} ${Math.abs(g).toFixed(1)}%</span>`;
+    const tr=document.createElement("tr");
+    if(selStore===i) tr.className="sel";
+    tr.onclick=()=>{selStore=i;renderDrill();document.querySelectorAll("#storeBody tr").forEach(r=>r.classList.remove("sel"));tr.classList.add("sel");document.getElementById("drill").scrollIntoView({behavior:"smooth",block:"nearest"});};
+    tr.innerHTML=`<td>${STORES[i]}${flag}</td>
+      <td>${fmt(m.ing[i])}</td><td>${dcell(gIng)}</td>
+      <td>${fmt(m.costo[i])}</td>
+      <td>${fmt(storeUB(m,i))}</td><td>${mb.toFixed(1)}%</td>
+      <td>${fmt(m.neta[i])}</td><td>${dcell(gNeta)}</td>
+      <td>${(m.ing[i]/totIng*100).toFixed(1)}%</td>`;
+    tb.appendChild(tr);
+  }
+  const sumNeta=m.neta.reduce((a,b)=>a+b,0);
+  document.getElementById("storeFoot").innerHTML=
+    `<tr><td>TOTAL puntos</td><td>${fmt(m.ing.reduce((a,b)=>a+b,0))}</td><td></td>
+     <td>${fmt(m.costo.reduce((a,b)=>a+b,0))}</td>
+     <td>${fmt(m.ing.reduce((a,b)=>a+b,0)-m.costo.reduce((a,b)=>a+b,0))}</td><td>${marginB(m).toFixed(1)}%</td>
+     <td>${fmt(sumNeta)}</td><td></td><td>100%</td></tr>`;
+}
+
+function renderDrill(){
+  const d=document.getElementById("drill");
+  const m=M(current), p=prevOf(current);
+  if(selStore===null){
+    d.innerHTML=`<p class="card-p" style="margin:0">👆 Selecciona un punto de venta en la tabla para ver su comparativo detallado frente al mes anterior.</p>`;
+    return;
+  }
+  const i=selStore;
+  const rows=[
+    ["Ingresos",m.ing[i],p?p.ing[i]:null],
+    ["Costo de ventas",m.costo[i],p?p.costo[i]:null],
+    ["Utilidad bruta",storeUB(m,i),p?storeUB(p,i):null],
+    ["Utilidad neta",m.neta[i],p?p.neta[i]:null],
+    ["Inventario",m.inv[i],p?p.inv[i]:null]
+  ];
+  const dm=(l,cur,prev,isPct)=>{
+    const g=prev!==null?growth(cur,prev):null;
+    const gg=g===null?"":`<span class="mini-delta ${g>0.05?"up-t":g<-0.05?"down-t":"flat-t"}"> ${g>0?"▲":g<0?"▼":"■"} ${Math.abs(g).toFixed(1)}%</span>`;
+    return `<div class="dm"><div class="l">${l}</div><div class="v">${isPct?cur.toFixed(1)+"%":fmt(cur)}${gg}</div><div class="l">${prev!==null?"Ant: "+(isPct?prev.toFixed(1)+"%":fmt(prev)):""}</div></div>`;
+  };
+  const mb=storeMB(m,i), mbp=p?storeMB(p,i):null;
+  d.innerHTML=`
+    <div class="drill-head">
+      <span class="name">${STORES[i]}</span>
+      <span class="badge">${m.name} vs ${p?p.name:"—"}</span>
+      <span class="badge">Participación ${(m.ing[i]/m.T.ing*100).toFixed(1)}% de ingresos</span>
+    </div>
+    <div class="drill-metrics">
+      ${dm("Ingresos",m.ing[i],p?p.ing[i]:null)}
+      ${dm("Utilidad bruta",storeUB(m,i),p?storeUB(p,i):null)}
+      ${dm("Margen bruto",mb,mbp,true)}
+      ${dm("Utilidad neta",m.neta[i],p?p.neta[i]:null)}
+    </div>
+    <div class="grid-2" style="margin-top:14px">
+      <div><div class="chart-box" style="height:250px"><canvas id="chDrill"></canvas></div></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Cuenta</th><th>${m.name}</th><th>${p?p.name:"—"}</th><th>Δ</th></tr></thead><tbody>
+      ${rows.map(r=>{const g=r[2]!==null?growth(r[1],r[2]):null;return `<tr><td>${r[0]}</td><td>${fmt(r[1])}</td><td>${r[2]!==null?fmt(r[2]):"—"}</td><td>${g===null?"—":`<span class="mini-delta ${g>0.05?"up-t":g<-0.05?"down-t":"flat-t"}">${g>0?"+":""}${g.toFixed(1)}%</span>`}</td></tr>`;}).join("")}
+      </tbody></table></div>
+    </div>`;
+  // mini chart historia del punto
+  const hist=DATA.map(d=>d.ing[i]);
+  mkChart("chDrill",{type:"line",data:{labels:DATA.map(d=>d.short),datasets:[{label:"Ingresos "+STORES[i],data:hist,borderColor:"#E8531B",backgroundColor:"rgba(232,83,27,.12)",fill:true,tension:.3,pointRadius:4,pointBackgroundColor:"#E8531B"}]},options:baseOpts("Ingresos mensuales del punto")});
+}
+
+/* ---------- Charts ---------- */
+function mkChart(id,cfg){ if(charts[id])charts[id].destroy(); charts[id]=new Chart(document.getElementById(id),cfg); }
+function baseOpts(title){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmtFull(c.parsed.y!==undefined?c.parsed.y:c.parsed)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:"#eef1f5"}},x:{grid:{display:false}}}};}
+
+function renderCharts(){
+  const m=M(current), p=prevOf(current);
+  const ci=idx(current);
+  // Trend
+  mkChart("chTrend",{type:"bar",
+    data:{labels:DATA.map(d=>d.short),datasets:[
+      {type:"bar",label:"Ingresos",data:DATA.map(d=>d.T.ing),backgroundColor:DATA.map((d,j)=>j===ci?"#E8531B":"rgba(232,83,27,.35)"),borderRadius:6,order:2},
+      {type:"line",label:"Utilidad neta",data:DATA.map(d=>d.T.neta),borderColor:"#1F9D55",backgroundColor:"#1F9D55",tension:.3,pointRadius:4,yAxisID:"y",order:1}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:"bottom"},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtFull(c.parsed.y)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:"#eef1f5"}},x:{grid:{display:false}}}}});
+  // Compare mes vs anterior
+  const cats=["Ingresos","Costo","Util. bruta","Gastos op.","Util. neta"];
+  const cur=[m.T.ing,m.T.costo,m.T.ub,m.T.admin+m.T.ventas,m.T.neta];
+  const pre=p?[p.T.ing,p.T.costo,p.T.ub,p.T.admin+p.T.ventas,p.T.neta]:[0,0,0,0,0];
+  document.getElementById("cmp-lbl").textContent=`Cuentas principales · ${m.name} vs ${p?p.name:"—"}.`;
+  mkChart("chCompare",{type:"bar",
+    data:{labels:cats,datasets:[
+      {label:p?p.name:"Anterior",data:pre,backgroundColor:"rgba(138,148,161,.55)",borderRadius:5},
+      {label:m.name,data:cur,backgroundColor:"#E8531B",borderRadius:5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtFull(c.parsed.y)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:"#eef1f5"}},x:{grid:{display:false}}}}});
+  // Waterfall (composición)
+  const wl=["Ingresos","(-) Costo","= Bruta","(-) Gastos","= Operac.","± No oper.","= Neta"];
+  const gastos=m.T.admin+m.T.ventas;
+  const noop=m.T.ingNoOp-m.T.gastNoOp;
+  const vals=[m.T.ing,-m.T.costo,m.T.ub,-gastos,m.T.uop,noop,m.T.neta];
+  const cols=vals.map((v,j)=> (j===0||j===2||j===4||j===6)?"#E8531B":(v<0?"#B31217":"#1F9D55"));
+  mkChart("chWaterfall",{type:"bar",data:{labels:wl,datasets:[{data:vals.map(Math.abs),backgroundColor:cols,borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${fmtFull(vals[c.dataIndex])}`}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:"#eef1f5"}},x:{grid:{display:false}}}}});
+  // Márgenes
+  mkChart("chMargins",{type:"line",data:{labels:DATA.map(d=>d.short),datasets:[
+      {label:"M. bruto",data:DATA.map(d=>marginB(d)),borderColor:"#E8531B",backgroundColor:"#E8531B",tension:.3,pointRadius:3},
+      {label:"M. operacional",data:DATA.map(d=>marginO(d)),borderColor:"#B8860B",backgroundColor:"#B8860B",tension:.3,pointRadius:3},
+      {label:"M. neto",data:DATA.map(d=>marginN(d)),borderColor:"#1F9D55",backgroundColor:"#1F9D55",tension:.3,pointRadius:3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y.toFixed(1)}%`}}},scales:{y:{ticks:{callback:v=>v.toFixed(0)+"%"},grid:{color:"#eef1f5"}},x:{grid:{display:false}}}}});
+  // Stores
+  mkChart("chStores",{type:"bar",data:{labels:STORES.map(s=>s.replace("Éxito ","E")),datasets:[
+      {label:p?p.name:"Anterior",data:p?p.ing:STORES.map(_=>0),backgroundColor:"rgba(138,148,161,.5)",borderRadius:4},
+      {label:m.name,data:m.ing,backgroundColor:"#E8531B",borderRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"},tooltip:{callbacks:{title:items=>STORES[items[0].dataIndex],label:c=>` ${c.dataset.label}: ${fmtFull(c.parsed.y)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:"#eef1f5"}},x:{grid:{display:false}}}}});
+}
+
+function render(){
+  buildTabs(); renderAlerts(); renderKPIs(); renderCharts(); renderAnalysis(); renderStoreTable(); renderDrill();
+  document.querySelectorAll(".tab").forEach((t,j)=>{ if(SELECTABLE[j]===current)t.classList.add("active"); });
+}
+
+/* ============================================================
+   EXPORTAR EXCEL
+   ============================================================ */
+function exportExcel(){
+  const wb=XLSX.utils.book_new();
+  // Hoja 1: P&L consolidado todos los meses
+  const head=["Cuenta",...DATA.map(d=>d.name)];
+  const line=(lbl,f)=>[lbl,...DATA.map(d=>Math.round(f(d)))];
+  const s1=[
+    ["LA NARANJA ROJA S.A.S · NIT 901.677.593"],
+    ["Estado de resultados consolidado (COP)"],
+    [],
+    head,
+    line("Ingresos operacionales",d=>d.T.ing),
+    line("Costo de ventas",d=>d.T.costo),
+    line("Utilidad bruta",d=>d.T.ub),
+    line("  Margen bruto %",d=>marginB(d)),
+    line("Gastos de administración",d=>d.T.admin),
+    line("Gastos de ventas",d=>d.T.ventas),
+    line("Utilidad operacional",d=>d.T.uop),
+    line("  Margen operacional %",d=>marginO(d)),
+    line("Ingresos no operacionales",d=>d.T.ingNoOp),
+    line("Gastos no operacionales",d=>d.T.gastNoOp),
+    line("Utilidad neta (antes C.M.)",d=>d.T.neta),
+    line("  Margen neto %",d=>marginN(d)),
+    line("Inventario fin de mes",d=>d.T.inv)
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s1),"P&L Consolidado");
+  // Hoja 2: detalle por punto de venta del mes seleccionado
+  const m=M(current);
+  const h2=["Punto de venta","Ingresos","Costo","Utilidad bruta","Margen %","Utilidad neta","Inventario","Particip. %"];
+  const rows2=[["Detalle "+m.name],[],h2];
+  for(let i=0;i<12;i++){
+    rows2.push([STORES[i],Math.round(m.ing[i]),Math.round(m.costo[i]),Math.round(storeUB(m,i)),+storeMB(m,i).toFixed(1),Math.round(m.neta[i]),Math.round(m.inv[i]),+(m.ing[i]/m.T.ing*100).toFixed(1)]);
+  }
+  rows2.push(["TOTAL",Math.round(m.T.ing),Math.round(m.T.costo),Math.round(m.T.ub),+marginB(m).toFixed(1),Math.round(m.T.neta),Math.round(m.T.inv),100]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows2),"Detalle "+m.short);
+  // Hoja 3: ingresos por punto - todos los meses
+  const h3=["Punto de venta",...DATA.map(d=>d.name)];
+  const rows3=[["Ingresos por punto de venta"],[],h3];
+  for(let i=0;i<12;i++) rows3.push([STORES[i],...DATA.map(d=>Math.round(d.ing[i]))]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows3),"Ingresos x punto");
+  XLSX.writeFile(wb,"Estado_Resultados_La_Naranja_Roja_"+m.short+".xlsx");
+}
+
+/* ============================================================
+   CHAT · Claude (backend compartido) + fallback local
+   ============================================================ */
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let BACKEND_URL = store.get("nr_backend")||"";
+function updateChatMode(){
+  document.getElementById("chat-mode").textContent = BACKEND_URL ? "Conectado a Claude (IA real)" : "Modo local · sin conexión";
+}
+function toggleChat(){ const p=document.getElementById("chat-panel"); p.classList.toggle("open"); if(p.classList.contains("open")&&!document.getElementById("chatBody").dataset.init){initChat();} }
+function openChat(){ document.getElementById("chat-panel").classList.add("open"); if(!document.getElementById("chatBody").dataset.init)initChat(); }
+function addMsg(text,who){ const b=document.getElementById("chatBody"); const d=document.createElement("div"); d.className="msg "+who; d.innerHTML=text; b.appendChild(d); b.scrollTop=b.scrollHeight; return d; }
+function initChat(){
+  document.getElementById("chatBody").dataset.init="1";
+  addMsg(`¡Hola! Soy tu analista financiero. Puedo responder sobre los estados de resultados de <b>La Naranja Roja</b>: ventas, márgenes, utilidad, inventario y comparativos por punto de venta.\n\nPrueba con los accesos rápidos de abajo. 👇`,"bot");
+  const chips=["Resumen del mes","¿Cuál es el local más rentable?","Compara mayo con abril","Utilidad de Éxito 3","¿Dónde bajar costos?"];
+  document.getElementById("chatChips").innerHTML=chips.map(c=>`<span class="chip" onclick="quick('${c}')">${c}</span>`).join("");
+  updateChatMode();
+}
+function quick(t){ document.getElementById("chatInput").value=t; sendChat(); }
+
+function sendChat(){
+  const inp=document.getElementById("chatInput"); const q=inp.value.trim(); if(!q)return;
+  addMsg(q.replace(/</g,"&lt;"),"me"); inp.value="";
+  const typing=addMsg(`<div class="typing"><span></span><span></span><span></span></div>`,"bot");
+  if(BACKEND_URL){
+    askClaudeBackend(q).then(ans=>{typing.innerHTML=ans;}).catch(e=>{typing.innerHTML="⚠️ No pude conectar con el servidor de Claude. Uso el modo local:<br><br>"+localAnswer(q);});
+  } else {
+    setTimeout(()=>{typing.innerHTML=localAnswer(q);},350);
+  }
+}
+
+async function askClaudeBackend(q){
+  const context=buildContext();
+  const res=await fetch(BACKEND_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,data:context})});
+  if(!res.ok) throw new Error("http "+res.status);
+  const j=await res.json();
+  return (j.answer||j.text||JSON.stringify(j)).replace(/\n/g,"<br>");
+}
+function buildContext(){
+  // Contexto compacto para que Claude responda con datos reales
+  return {
+    empresa:"La Naranja Roja S.A.S", moneda:"COP", puntos:STORES,
+    meses:DATA.map(d=>({mes:d.name, ingresos:d.T.ing, costo:d.T.costo, utilidadBruta:d.T.ub, margenBruto:+marginB(d).toFixed(1), gastosAdmin:d.T.admin, gastosVentas:d.T.ventas, utilidadOperacional:d.T.uop, utilidadNeta:d.T.neta, margenNeto:+marginN(d).toFixed(1), inventario:d.T.inv,
+      porPunto:STORES.map((s,i)=>({punto:s, ingresos:d.ing[i], costo:d.costo[i], utilidadBruta:d.ing[i]-d.costo[i], utilidadNeta:d.neta[i], inventario:d.inv[i]}))})),
+    nota:"Diciembre 2025 es cierre de año con ajustes; sus utilidades son atípicas."
+  };
+}
+
+/* ---- Asistente local (sin backend) ---- */
+function findMonth(q){ q=q.toLowerCase();
+  const map={dici:"dic25",dic:"dic25",ener:"ene",ene:"ene",febr:"feb",feb:"feb",marz:"mar",mar:"mar",abri:"abr",abr:"abr",mayo:"may",may:"may"};
+  for(const k in map){ if(q.includes(k)) return map[k]; } return null; }
+function findStore(q){ const m=q.match(/(?:exito|éxito|local|punto|tienda)\s*(\d{1,2})/i)||q.match(/\b(\d{1,2})\b/); if(m){const n=+m[1]; if(n>=1&&n<=12)return n-1;} return null; }
+function localAnswer(q){
+  const ql=q.toLowerCase();
+  const mk=findMonth(ql)||current; const m=M(mk); const p=prevOf(mk);
+  const si=findStore(ql);
+  // comparación de dos meses
+  const mentioned=[]; ["dic25","ene","feb","mar","abr","may"].forEach(k=>{ const names={dic25:"dici",ene:"ener",feb:"febr",mar:"marz",abr:"abri",may:"mayo"}; if(ql.includes(names[k]))mentioned.push(k);});
+  if(ql.includes("compar")&&mentioned.length>=2){
+    const a=M(mentioned[0]),b=M(mentioned[1]);
+    const g=(x,y)=>{const gr=growth(x,y);return gr>=0?"+"+gr.toFixed(1)+"%":gr.toFixed(1)+"%";};
+    return `<b>${a.name} vs ${b.name}</b><br>• Ingresos: ${fmtFull(a.T.ing)} vs ${fmtFull(b.T.ing)} (${g(a.T.ing,b.T.ing)})<br>• Utilidad bruta: ${fmtFull(a.T.ub)} vs ${fmtFull(b.T.ub)} (${g(a.T.ub,b.T.ub)})<br>• Utilidad neta: ${fmtFull(a.T.neta)} vs ${fmtFull(b.T.neta)} (${g(a.T.neta,b.T.neta)})<br>• Margen neto: ${marginN(a).toFixed(1)}% vs ${marginN(b).toFixed(1)}%`;
+  }
+  // pregunta por un punto de venta
+  if(si!==null){
+    const g=p?growth(m.ing[si],p.ing[si]):null;
+    return `<b>${STORES[si]} · ${m.name}</b><br>• Ingresos: ${fmtFull(m.ing[si])}${g!==null?` (${g>=0?"+":""}${g.toFixed(1)}% vs ${p.name})`:""}<br>• Costo: ${fmtFull(m.costo[si])}<br>• Utilidad bruta: ${fmtFull(storeUB(m,si))} (margen ${storeMB(m,si).toFixed(1)}%)<br>• Utilidad neta: ${fmtFull(m.neta[si])}<br>• Inventario: ${fmtFull(m.inv[si])}<br>• Participación: ${(m.ing[si]/m.T.ing*100).toFixed(1)}% de los ingresos.`;
+  }
+  // más/menos rentable
+  if(ql.includes("rentable")||ql.includes("mejor local")||ql.includes("mejor punto")||ql.includes("top")){
+    const arr=STORES.map((s,i)=>({s,i,neta:m.neta[i],mb:storeMB(m,i)})).sort((a,b)=>b.neta-a.neta);
+    return `<b>Ranking por utilidad neta · ${m.name}</b><br>`+arr.slice(0,5).map((r,j)=>`${j+1}. ${r.s}: ${fmtFull(r.neta)} (margen bruto ${r.mb.toFixed(1)}%)`).join("<br>")+`<br><br>El de menor aporte: <b>${arr[arr.length-1].s}</b> (${fmtFull(arr[arr.length-1].neta)}).`;
+  }
+  if(ql.includes("peor")||ql.includes("menos")||ql.includes("bajo")){
+    const arr=STORES.map((s,i)=>({s,i,neta:m.neta[i]})).sort((a,b)=>a.neta-b.neta);
+    return `<b>Locales de menor utilidad neta · ${m.name}</b><br>`+arr.slice(0,4).map((r,j)=>`${j+1}. ${r.s}: ${fmtFull(r.neta)}`).join("<br>");
+  }
+  // costos
+  if(ql.includes("costo")||ql.includes("bajar")||ql.includes("reducir")||ql.includes("gasto")){
+    return `<b>Estructura de costos · ${m.name}</b><br>• Costo de ventas: ${fmtFull(m.T.costo)} (${(m.T.costo/m.T.ing*100).toFixed(1)}% de ingresos)<br>• Gastos administración: ${fmtFull(m.T.admin)}<br>• Gastos de ventas: ${fmtFull(m.T.ventas)}<br><br><b>Dónde actuar:</b> negociar rebajas/descuentos con proveedores (impacta directo el margen bruto), fijar techo de gasto operativo del 26–28% sobre ventas, y depurar inventario de lento movimiento (hoy ${fmt(m.T.inv)}).`;
+  }
+  // inventario
+  if(ql.includes("inventario")||ql.includes("rotaci")){
+    return `<b>Inventario · ${m.name}</b><br>• Inventario fin de mes: ${fmtFull(m.T.inv)}<br>• Rotación aprox (costo/inventario): ${(m.T.costo/m.T.inv).toFixed(2)}<br><br>Un inventario alto inmoviliza caja. Recomiendo revisar por local los productos de baja rotación y próximos a vencer.`;
+  }
+  // margen
+  if(ql.includes("margen")){
+    return `<b>Márgenes · ${m.name}</b><br>• Margen bruto: ${marginB(m).toFixed(1)}%<br>• Margen operacional: ${marginO(m).toFixed(1)}%<br>• Margen neto: ${marginN(m).toFixed(1)}%`;
+  }
+  // informe / pdf / excel
+  if(ql.includes("pdf")||ql.includes("informe")||ql.includes("imprim")){ window.print(); return "Abrí el cuadro de impresión: elige <b>Guardar como PDF</b> para generar el informe del mes."; }
+  if(ql.includes("excel")||ql.includes("descargar")){ exportExcel(); return "Descargué el Excel con el estado de resultados detallado. 📊"; }
+  // resumen por defecto
+  const g=p?growth(m.T.ing,p.T.ing):null;
+  return `<b>Resumen · ${m.name}</b><br>• Ingresos: ${fmtFull(m.T.ing)}${g!==null?` (${g>=0?"+":""}${g.toFixed(1)}% vs ${p.name})`:""}<br>• Utilidad bruta: ${fmtFull(m.T.ub)} (${marginB(m).toFixed(1)}%)<br>• Utilidad operacional: ${fmtFull(m.T.uop)}<br>• Utilidad neta: ${fmtFull(m.T.neta)} (${marginN(m).toFixed(1)}%)<br>• Inventario: ${fmtFull(m.T.inv)}<br><br><i>Nota: en modo local respondo con cálculos sobre tus datos. Conecta el servidor de Claude (⚙) para preguntas abiertas.</i>`;
+}
+
+/* ---- Config backend ---- */
+function openCfg(){ document.getElementById("cfgUrl").value=BACKEND_URL; document.getElementById("cfgStatus").innerHTML="Estado: "+(BACKEND_URL?"conectado a "+BACKEND_URL:"modo local"); document.getElementById("cfgModal").classList.add("open"); }
+function closeCfg(){ document.getElementById("cfgModal").classList.remove("open"); }
+function saveCfg(){ BACKEND_URL=document.getElementById("cfgUrl").value.trim(); store.set("nr_backend",BACKEND_URL); updateChatMode(); closeCfg(); addMsg(BACKEND_URL?"✅ Conectado a Claude (IA real). Ahora puedes hacer preguntas abiertas.":"Volviste al modo local.","bot"); }
+function clearCfg(){ BACKEND_URL=""; store.del("nr_backend"); document.getElementById("cfgUrl").value=""; updateChatMode(); document.getElementById("cfgStatus").innerHTML="Estado: modo local"; }
+
+/* init */
+render();
+updateChatMode();
+</script>
+</body>
+</html>
